@@ -1,8 +1,22 @@
 package server
 
-import "strings"
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+)
 
 const maxResponsesInputItemIDLength = 64
+
+// normalizeFunctionCallID keeps call/output pairs consistent while respecting
+// the upstream limit. Hash the complete ID so common prefixes remain distinct.
+func normalizeFunctionCallID(id string) string {
+	if len(id) <= maxResponsesInputItemIDLength {
+		return id
+	}
+	digest := sha256.Sum256([]byte(id))
+	return hex.EncodeToString(digest[:])
+}
 
 func transformResponsesRequestBody(body map[string]interface{}, requestedModel string, requestedEffort string, catalog modelCatalog) (string, string) {
 	normalizedModel := normalizeModel(requestedModel, catalog)
@@ -147,6 +161,11 @@ func sanitizeResponsesInput(body map[string]interface{}) {
 		}
 		if id, ok := msgMap["id"].(string); ok && len(id) > maxResponsesInputItemIDLength {
 			delete(msgMap, "id")
+		}
+		if typ, _ := msgMap["type"].(string); typ == "function_call" || typ == "function_call_output" {
+			if id, ok := msgMap["call_id"].(string); ok {
+				msgMap["call_id"] = normalizeFunctionCallID(id)
+			}
 		}
 		filtered = append(filtered, msg)
 	}

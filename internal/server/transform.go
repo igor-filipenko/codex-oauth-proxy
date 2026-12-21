@@ -560,7 +560,7 @@ func buildCodexInputMessages(requestData map[string]interface{}) []interface{} {
 					input = append(input, map[string]interface{}{
 						"type":      "function_call",
 						"name":      name,
-						"call_id":   callID,
+						"call_id":   normalizeFunctionCallID(callID),
 						"arguments": arguments,
 					})
 				}
@@ -573,7 +573,7 @@ func buildCodexInputMessages(requestData map[string]interface{}) []interface{} {
 			output := collectToolOutput(mm["content"])
 			input = append(input, map[string]interface{}{
 				"type":    "function_call_output",
-				"call_id": callID,
+				"call_id": normalizeFunctionCallID(callID),
 				"output":  output,
 			})
 		}
